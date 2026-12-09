@@ -1,0 +1,20 @@
+# Gradle / Android local files
+local.properties
+.gradle/
+build/
+!gradle/wrapper/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Signed artifacts / keys
+*.apk
+*.aab
+*.jks
+*.keystore
