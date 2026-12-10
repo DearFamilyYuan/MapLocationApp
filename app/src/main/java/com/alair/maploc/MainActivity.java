@@ -36,6 +36,7 @@ public class MainActivity extends Activity implements LocationListener {
     private TextView status;
     private TextView info;
     private boolean following = true;
+    private boolean backgrounded = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -160,12 +161,45 @@ public class MainActivity extends Activity implements LocationListener {
         super.onResume();
         map.onResume();
         if (hasPerms() && locOverlay != null) locOverlay.enableMyLocation();
+        if (backgrounded) {
+            backgrounded = false;
+            resetAndRelocate();
+        }
     }
 
     @Override protected void onPause() {
         super.onPause();
         map.onPause();
         if (locOverlay != null) locOverlay.disableMyLocation();
+    }
+
+    @Override protected void onStop() {
+        super.onStop();
+        // pressed Home / sent to background: stop locating entirely
+        backgrounded = true;
+        try { lm.removeUpdates(this); } catch (Exception ignored) {}
+    }
+
+    /** Returning from background: drop previous data and locate from scratch. */
+    private void resetAndRelocate() {
+        status.setText("Locating...");
+        info.setText("");
+        following = true;
+
+        // fresh overlay -> removes the cached blue dot / last fix
+        if (locOverlay != null) {
+            locOverlay.disableMyLocation();
+            map.getOverlays().remove(locOverlay);
+        }
+        locOverlay = new MyLocationNewOverlay(
+                new GpsMyLocationProvider(this), map);
+        locOverlay.enableFollowLocation();
+        map.getOverlays().add(locOverlay);
+        locOverlay.enableMyLocation();
+
+        // fresh location request
+        try { lm.removeUpdates(this); } catch (Exception ignored) {}
+        startLocating();
     }
 
     @Override protected void onDestroy() {
